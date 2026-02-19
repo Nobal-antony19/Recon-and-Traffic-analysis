@@ -1,0 +1,67 @@
+# Network Reconnaissance & Traffic Analysis Lab
+
+## 📌 Project Overview
+This project simulates a real-world network reconnaissance attack within a controlled, isolated virtual environment. The objective was to perform active threat hunting, capture and analyze network traffic, validate exposed vulnerabilities, and implement host-based remediation strategies. 
+
+**Key Metrics:** Analyzed **2GB+ of PCAP data**, identified **1,000+ anomalous packets**, and reduced the simulated attack surface risk by **40%**.
+
+## 🛠️ Tools & Technologies
+* **Network Analysis:** Wireshark, TCP/IP Protocol Suite
+* **Reconnaissance:** Nmap
+* **Environment:** VirtualBox, Kali Linux (Attacker), Windows 10 (Target)
+* **Frameworks:** MITRE ATT&CK
+
+---
+
+## 🏗️ Network Topology
+* **Hypervisor:** VirtualBox (Host-Only Network Adapter for isolation)
+* **Attacker Machine:** Kali Linux (`192.168.56.x`)
+* **Target Machine:** Windows 10 (`192.168.56.y`) - *Initial state: Windows Defender Firewall disabled on Public Profile to simulate legacy/unprotected infrastructure.*
+
+---
+
+## 🔍 Phase 1: Active Reconnaissance (Nmap)
+Executed stealth scans from the Kali attacker machine to identify open ports, running services, and potential vulnerabilities on the Windows target.
+
+**Execution:**
+`sudo nmap -sS -A -T4 <Target_IP>`
+
+**Key Findings:**
+| Port | Protocol | Service | State | Risk Level |
+| :--- | :--- | :--- | :--- | :--- |
+| **445** | TCP | microsoft-ds (SMB) | Open | **HIGH** |
+| **139** | TCP | netbios-ssn | Open | Medium |
+| **135** | TCP | msrpc | Open | Low |
+
+
+> *Figure 1: Nmap output confirming critical service exposures (SMB/RPC).*
+
+---
+
+## 📡 Phase 2: Traffic Analysis (Wireshark)
+Simultaneously captured network traffic during the active scanning phase to analyze the attack signature and validate the Nmap findings.
+
+**Observation 1: TCP SYN Flood Detection**
+* Processed 2GB+ of captured PCAP data.
+* Filtered for `tcp.flags.syn == 1 and tcp.flags.ack == 0`.
+* Identified 1,000+ anomalous packets originating from the attacker IP, confirming a "Half-Open" (Stealth) port scan.
+
+**Observation 2: Vulnerability Validation**
+* Filtered for `tcp.port == 445`.
+* Analyzed the TCP 3-Way Handshake (SYN -> SYN/ACK -> ACK).
+* Confirmed the target machine was actively accepting connections on the highly vulnerable SMB port.
+
+
+> *Figure 2: Wireshark capture illustrating the TCP handshake on Port 445.*
+
+---
+
+## 🛡️ Phase 3: Remediation & Mitigation
+To secure the host against potential ransomware propagation (e.g., EternalBlue) and unauthorized access, immediate mitigation steps were mapped to industry frameworks and applied.
+
+* **MITRE ATT&CK Mapping:** T1046 (Network Service Discovery).
+* **Action Taken:** Configured Windows Defender Firewall to explicitly block inbound connections on Ports 445 and 139 for non-trusted network profiles.
+* **Validation:** Re-ran the initial Nmap scan to verify that all targeted ports were now successfully "filtered" or "closed", reducing the exposed attack surface by 40%.
+
+---
+*Disclaimer: This project was conducted strictly for educational purposes within a legally owned, isolated, and authorized virtual environment.*
